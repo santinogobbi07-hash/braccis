@@ -2,11 +2,13 @@
 <html lang="es-AR">
 <head>
   <meta charset="UTF-8">
-  <!-- Reglas de seguridad metidas en la propia pagina.
-       Hacen falta porque GitHub Pages no lee el archivo _headers.
-       Si se publica en Netlify, manda _headers (que ademas agrega
-       proteccion contra iframes y HTTPS forzado, que aca no se pueden). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://formspree.io https://docs.google.com https://*.googleusercontent.com; media-src 'self' https:; form-action 'self' https://formspree.io; base-uri 'self'; object-src 'none'">
+  <!-- Reglas de seguridad metidas en la propia pagina: que puede cargar
+       y de donde. Todo lo que no figure aca, el navegador lo bloquea.
+       Son las mismas que las del archivo _headers (ahi esta explicada
+       cada una). Hacen falta porque GitHub Pages no lee ese archivo.
+       Si se cambia una, hay que cambiarla en las cinco paginas y en
+       _headers. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://*.googleusercontent.com https://www.afip.gob.ar; media-src 'self'; connect-src 'self' https://docs.google.com https://*.googleusercontent.com; form-action 'none'; base-uri 'none'">
   <!-- ============ IMPORTANTE ============
        Le pide a Google y a los buscadores que NO indexen este sitio.
        Esta puesto porque esta direccion es una muestra temporal: si se
@@ -18,6 +20,11 @@
        ==================================== -->
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- No avisarle a otros sitios desde que pagina llega cada persona.
+       Ademas evita que Google rechace las fotos guardadas en Drive -->
+  <meta name="referrer" content="same-origin">
+  <!-- Que nadie pueda meter esta pagina adentro de otra -->
+  <script src="js/proteccion.js"></script>
   <title>Braccis | Indumentaria femenina</title>
   <meta name="description" content="Braccis: indumentaria femenina, colección Primavera–Verano 2027. Remeras, jeans, tejidos, camisas y blusas.">
 
@@ -132,7 +139,7 @@
       </div>
 
       <!-- Se llena solo desde js/productos.js (las que tienen destacado: true) -->
-      <div class="grilla-productos" data-destacados style="margin-top:52px"></div>
+      <div class="grilla-productos grilla-productos--portada" data-destacados></div>
 
       <div class="centrado">
         <a class="btn btn--linea" href="catalogo.html">Ver todo el catálogo</a>
@@ -160,11 +167,11 @@
           todos los colores disponibles. Si necesitás algo puntual,
           escribinos y te asesoramos.
         </p>
-        <a class="btn btn--primario" style="margin-top:26px" href="contacto.html">Hablemos</a>
+        <a class="btn btn--primario boton-hablemos" href="contacto.html">Hablemos</a>
       </div>
 
       <div class="aparece">
-        <div class="producto__figura" style="aspect-ratio:4/5">
+        <div class="producto__figura producto__figura--nosotros">
           <!-- Conviene reemplazarla por una foto real del taller -->
           <img src="img/prendas/plumety.jpg" alt="Prendas Braccis" loading="lazy">
         </div>
@@ -177,7 +184,7 @@
     <div class="contenedor centrado aparece">
       <h2 class="titulo-seccion">Te ayudamos a elegir</h2>
       <p class="bajada">Contanos qué estás buscando y te pasamos disponibilidad, talles y precios.</p>
-      <div class="hero__acciones" style="margin-top:32px">
+      <div class="hero__acciones hero__acciones--cierre">
         <a class="btn btn--wsp" data-wsp href="#">Escribinos por WhatsApp</a>
         <a class="btn btn--linea" href="contacto.html">Formulario de contacto</a>
       </div>
@@ -190,7 +197,7 @@
       <div class="footer__grid">
         <div>
           <p class="logo"><img src="img/logo-claro.png" alt="Braccis"></p>
-          <p style="margin-top:14px;max-width:36ch;color:rgba(250,247,242,.7)" data-empresa="descripcionCorta"></p>
+          <p class="footer__frase" data-empresa="descripcionCorta"></p>
         </div>
 
         <div>

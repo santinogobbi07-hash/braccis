@@ -23,6 +23,5 @@ Si el video no carga por cualquier motivo, se muestra la foto de siempre.
 Quien tenga activado "reducir movimiento" o "ahorro de datos" en el
 celular ve la foto, a proposito.
 
-Alternativa: en vez del nombre se puede poner un link https directo a un
-archivo .mp4 (por ejemplo de Cloudinary). Los links de Google Drive o
-YouTube NO sirven: no son el archivo de video en si.
+Los links (de Google Drive, YouTube o cualquier otra pagina) NO sirven: por
+seguridad, el sitio solo reproduce videos guardados en esta carpeta.

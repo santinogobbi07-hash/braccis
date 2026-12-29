@@ -40,7 +40,8 @@ const EMPRESA = {
   facebook: "",
 
   // Direccion a donde llegan los mensajes del formulario de contacto.
-  // Ver README.md, seccion "Formulario de contacto".
+  // Ver README.md, seccion "Formulario de contacto". Si se completa, hay
+  // que habilitarla tambien en las reglas de seguridad de cada pagina.
   formEndpoint: "",
 
   // Links del Google Sheets publicado como CSV (ver README.md, seccion

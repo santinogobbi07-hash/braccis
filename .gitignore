@@ -12,3 +12,6 @@ __pycache__/
 *.pyc
 Thumbs.db
 desktop.ini
+
+# Pendientes y notas del cliente: el repositorio es publico
+NOTAS-PRIVADAS.md

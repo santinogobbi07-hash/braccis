@@ -14,18 +14,31 @@
 
 const Carrito = (function () {
   const CLAVE = "braccis-carrito";
+  const TOPE = 9999;     // unidades de una misma prenda, talle y color
   let items = leer();
   let listo = false;     // true cuando ya se cargo el Google Sheets (si hay)
   let mayorista = false; // casilla "Es una compra mayorista" del carrito
   let pedidoPendiente = null; // teléfono y tipo, mientras se muestra el aviso del canal
 
   /* ---------- Guardado ---------- */
+  /* Lo guardado se revisa antes de usarlo: el almacenamiento del navegador
+     se puede modificar a mano, y en github.io lo comparten todos los sitios
+     de la misma cuenta. Solo pasan textos y cantidades enteras. */
+  function itemValido(i) {
+    if (!i || typeof i.id !== "string") return null;
+    const cantidad = Math.min(TOPE, Math.floor(Number(i.cantidad)));
+    if (!(cantidad >= 1)) return null;
+    return {
+      id: i.id,
+      talle: typeof i.talle === "string" ? i.talle : "",
+      color: typeof i.color === "string" ? i.color : "",
+      cantidad: cantidad
+    };
+  }
   function leer() {
     try {
       const datos = JSON.parse(localStorage.getItem(CLAVE) || "[]");
-      return Array.isArray(datos) ? datos.filter(function (i) {
-        return i && typeof i.id === "string" && Number(i.cantidad) > 0;
-      }) : [];
+      return Array.isArray(datos) ? datos.map(itemValido).filter(Boolean) : [];
     } catch (e) {
       return [];          // navegador sin almacenamiento o dato roto
     }
@@ -56,9 +69,9 @@ const Carrito = (function () {
   // Devuelve cuantas quedaron en el carrito de esa prenda, talle y color
   function agregar(id, talle, color, cantidad) {
     if (!producto(id)) return 0;
-    const n = Math.max(1, Math.floor(Number(cantidad) || 1));
+    const n = Math.min(TOPE, Math.max(1, Math.floor(Number(cantidad) || 1)));
     const igual = buscar(id, talle, color);
-    if (igual) igual.cantidad += n;
+    if (igual) igual.cantidad = Math.min(TOPE, igual.cantidad + n);
     else items.push({ id: id, talle: talle || "", color: color || "", cantidad: n });
     guardar();
     dibujar();
@@ -84,7 +97,7 @@ const Carrito = (function () {
   function cambiarCantidad(indice, delta) {
     const i = vigentes()[indice];
     if (!i) return;
-    i.cantidad += delta;
+    i.cantidad = Math.min(TOPE, i.cantidad + delta);
     if (i.cantidad <= 0) items.splice(items.indexOf(i), 1);
     guardar();
     dibujar();

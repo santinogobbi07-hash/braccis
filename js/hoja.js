@@ -14,15 +14,24 @@
      - visible = "no" oculta la prenda.
 
    Pestaña "Ajustes" (clave | valor):
-     video_portada | portada.mp4   (archivo de la carpeta video/ o link https)
+     video_portada | portada.mp4   (archivo de la carpeta video/)
      catalogo_pdf  | enlace de Google Drive del PDF (vacio = docs/)
 
    El Sheet es publico y cualquiera con permiso de edicion lo cambia:
-   todo lo que viene de ahi se valida aca y se escapa al mostrarse.
+   todo lo que viene de ahi se valida aca y se escapa al mostrarse. Las
+   fotos, el video y el PDF solo se aceptan del propio sitio o de Google
+   Drive: asi, aunque alguien se meta en la planilla, no puede mandar a
+   las clientas a cualquier pagina.
    ============================================================ */
 
-const AJUSTES = {};
+const AJUSTES = Object.create(null);   // solo lo que trae el Sheet, nada heredado
 const ESPERA_MAXIMA_MS = 6000;
+
+// Topes para lo que llega del Sheet. Sobran para el uso normal (53 prendas
+// son 9 KB): estan para que una hoja rota, o cargada con mala intencion,
+// no pueda trabar la pagina.
+const TOPE_CARACTERES = 1000000;
+const TOPE_FILAS = 1000;
 
 /* Convierte el texto de un CSV en una lista de filas.
    Respeta comillas ("Remera, basica"), comillas dobles escapadas ("") y
@@ -109,13 +118,14 @@ function archivoValido(nombre, extensiones) {
   return re.test(nombre) && nombre.indexOf("..") === -1;
 }
 
-/* La columna "foto" acepta tres cosas:
+/* La columna "foto" acepta dos cosas:
      1. un nombre de archivo de img/prendas/       somos.jpg
      2. el link de "Compartir" de Google Drive      https://drive.google.com/file/d/.../view
-     3. un link directo a una imagen                https://i.ibb.co/.../foto.jpg
    El link de Drive no es la imagen sino una pagina para verla, asi que se
    convierte a la direccion de la imagen en si (y ya achicada a 1200 px).
-   Solo se aceptan links https: nada de "javascript:", "data:" ni "http:".
+   Cualquier otra direccion se ignora: una foto alojada en un sitio ajeno
+   puede cambiar sin aviso, y ese sitio se entera de quien visita la web.
+   La regla img-src de cada pagina tambien las bloquea.
    Devuelve "" si no entiende lo que hay en la celda. */
 function resolverFoto(valor) {
   const v = String(valor || "").trim();
@@ -125,10 +135,20 @@ function resolverFoto(valor) {
   const drive = v.match(
     /^https:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=|thumbnail\?(?:[^#]*&)?id=)([\w-]{20,})/
   );
-  if (drive) return "https://lh3.googleusercontent.com/d/" + drive[1] + "=w1200";
+  return drive ? "https://lh3.googleusercontent.com/d/" + drive[1] + "=w1200" : "";
+}
 
-  if (/^https:\/\/[^\s"'<>\\]+$/i.test(v)) return v;
-  return "";
+/* Corta un texto demasiado largo, para que no desarme la pagina */
+function recortar(texto, maximo) {
+  return String(texto || "").slice(0, maximo);
+}
+
+/* "S, M, L" -> ["S", "M", "L"], con tope de cantidad y de largo */
+function aLista(texto, maximo) {
+  return String(texto || "").split(/[,;]/)
+    .map(function (x) { return recortar(x.trim(), maximo); })
+    .filter(Boolean)
+    .slice(0, 40);
 }
 
 /* "Remera Luna Nueva" -> "remera-luna-nueva" (sin tildes ni simbolos) */
@@ -146,7 +166,7 @@ function armarId(nombre) {
    el nombre ni el orden de las filas, el id queda siempre igual (importa
    para los carritos que ya la tienen guardada). */
 function completarIds(filas) {
-  const usados = {};
+  const usados = Object.create(null);
   PRODUCTOS.forEach(function (p) { usados[p.id] = true; });
   filas.forEach(function (f) { if (f.id) usados[f.id] = true; });
   filas.forEach(function (f) {
@@ -184,9 +204,9 @@ function aplicarFila(f) {
     PRODUCTOS.push(p);
   }
 
-  if (f.nombre) p.nombre = f.nombre;
-  if (f.codigo) p.codigo = f.codigo;
-  if (f.descripcion) p.descripcion = f.descripcion;
+  if (f.nombre) p.nombre = recortar(f.nombre, 120);
+  if (f.codigo) p.codigo = recortar(f.codigo, 40);
+  if (f.descripcion) p.descripcion = recortar(f.descripcion, 1000);
   if (f.categoria && categoriaDe(f.categoria)) p.categoria = categoriaDe(f.categoria);
 
   const precio = aNumero(f.precio);
@@ -200,15 +220,13 @@ function aplicarFila(f) {
     return;
   }
 
-  if (f.talles) {
-    p.talles = f.talles.split(/[,;]/).map(function (t) { return t.trim(); }).filter(Boolean);
-  }
+  if (f.talles) p.talles = aLista(f.talles, 20);
 
   // fotos_color: que foto mostrar al elegir cada color. Una por renglon o
   // separadas por coma, cada una "Color: foto" (la foto como en la columna
   // foto: nombre de archivo o enlace de Drive). Ej: "Negro: gio-3.jpg"
   if (f.fotos_color) {
-    const fotos = {};
+    const fotos = Object.create(null);
     f.fotos_color.split(/\s*[\n,;]\s*/).forEach(function (par) {
       const corte = par.indexOf(":");
       if (corte < 1) return;
@@ -223,11 +241,10 @@ function aplicarFila(f) {
   // (la bolita sacada del catalogo), se conserva; si es nuevo, va sin bolita.
   if (f.colores) {
     const antes = p.colores || [];
-    p.colores = f.colores.split(/[,;]/).map(function (c) { return c.trim(); }).filter(Boolean)
-      .map(function (nombre) {
-        const igual = antes.find(function (c) { return c.nombre.toLowerCase() === nombre.toLowerCase(); });
-        return { nombre: nombre, muestra: igual ? igual.muestra : "" };
-      });
+    p.colores = aLista(f.colores, 40).map(function (nombre) {
+      const igual = antes.find(function (c) { return c.nombre.toLowerCase() === nombre.toLowerCase(); });
+      return { nombre: nombre, muestra: igual ? igual.muestra : "" };
+    });
   }
 
   // visible: "si" se ve · "no" se oculta · "agotado" se ve con cartel y
@@ -244,7 +261,15 @@ function traerCSV(url) {
   return fetch(url, { signal: control ? control.signal : undefined, cache: "no-store" })
     .then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
+      // Si Google devuelve otra cosa (una pantalla de error o de ingreso),
+      // no se lee como si fueran prendas
+      const tipo = r.headers.get("Content-Type") || "";
+      if (tipo.indexOf("text/csv") !== 0) throw new Error("No es un CSV");
       return r.text();
+    })
+    .then(function (texto) {
+      if (texto.length > TOPE_CARACTERES) throw new Error("Hoja demasiado grande");
+      return texto;
     })
     .finally(function () { clearTimeout(reloj); });
 }
@@ -254,7 +279,7 @@ function cargarHoja() {
 
   if (EMPRESA.sheetProductos) {
     pedidos.push(traerCSV(EMPRESA.sheetProductos).then(function (texto) {
-      completarIds(filasAObjetos(leerCSV(texto))).forEach(aplicarFila);
+      completarIds(filasAObjetos(leerCSV(texto)).slice(0, TOPE_FILAS)).forEach(aplicarFila);
     }).catch(function () { /* sin Sheet: quedan los datos locales */ }));
   }
 
@@ -286,10 +311,9 @@ function ponerVideoPortada(valor) {
   const ahorroDatos = navigator.connection && navigator.connection.saveData;
   if (menosMovimiento || ahorroDatos) return;
 
-  let src = "";
-  if (/^https:\/\/\S+$/i.test(valor)) src = valor;
-  else if (archivoValido(valor, "mp4|webm")) src = "video/" + valor;
-  if (!src) return;
+  // Solo archivos de la carpeta video/ (la regla media-src bloquea el resto)
+  if (!archivoValido(valor, "mp4|webm")) return;
+  const src = "video/" + valor;
 
   // El video arranca transparente (no oculto: Chrome pausa los videos que
   // no estan a la vista) y aparece recien cuando de verdad se reproduce.
@@ -313,17 +337,14 @@ function ponerVideoPortada(valor) {
    Catalogo PDF desde la planilla (pestaña Ajustes, clave catalogo_pdf)
    Braccis sube el PDF nuevo a su Google Drive, pega el enlace y todos
    los botones "Catálogo PDF" del sitio pasan a abrir ese archivo. Vacio
-   = queda el PDF de docs/. Solo enlaces https (Drive u otro).
+   = queda el PDF de docs/. Solo se acepta Google Drive: un boton del sitio
+   que manda a cualquier direccion serviria para engañar a las clientas.
    ------------------------------------------------------------ */
 function ponerCatalogoPdf(valor) {
-  const v = String(valor || "").trim();
-  if (!v) return;
-
-  let link = "";
-  const drive = v.match(/^https:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{20,})/);
-  if (drive) link = "https://drive.google.com/file/d/" + drive[1] + "/view";
-  else if (/^https:\/\/[^\s"'<>\\]+$/i.test(v)) link = v;
-  if (!link) return;
+  const drive = String(valor || "").trim()
+    .match(/^https:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{20,})/);
+  if (!drive) return;
+  const link = "https://drive.google.com/file/d/" + drive[1] + "/view";
 
   document.querySelectorAll('a[href="' + EMPRESA.catalogoPdf + '"]').forEach(function (a) {
     a.href = link;

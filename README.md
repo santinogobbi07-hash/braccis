@@ -6,15 +6,14 @@
 Para actualizar el sitio: guardás los cambios, y desde GitHub Desktop
 hacés `Commit` y después `Push`. En un minuto se ve en línea.
 
-> ### ⚠️ El sitio está oculto para Google, a propósito
+> ### ⚠️ Esta dirección está oculta para Google, a propósito
 >
-> Las tres páginas tienen `<meta name="robots" content="noindex, nofollow">`
+> Las cinco páginas tienen `<meta name="robots" content="noindex, nofollow">`
 > porque esta dirección es una **muestra temporal**: si se da de baja, un
 > link ya indexado seguiría apareciendo en las búsquedas durante semanas.
 >
-> **Cuando esta pase a ser la dirección definitiva, hay que borrar esa
-> línea de `index.html`, `catalogo.html` y `contacto.html`.** Si no, el
-> sitio no aparece nunca en Google.
+> El archivo para la dirección definitiva (`braccis.com.ar`) lo arma
+> `herramientas/armar_entrega.py`, que ya saca esa línea. Ver "Publicarlo".
 
 ### Cómo darlo de baja
 
@@ -41,6 +40,10 @@ Braccis/
 ├── index.html          Portada
 ├── catalogo.html       Catálogo con filtros y buscador
 ├── contacto.html       Formulario y datos de contacto
+├── arrepentimiento.html   Botón de arrepentimiento
+├── privacidad.html     Política de privacidad
+├── _headers            Cabeceras de seguridad (las lee Cloudflare)
+├── _config.yml         Qué archivos NO publica GitHub Pages
 ├── css/
 │   └── styles.css      Todos los estilos
 ├── js/
@@ -50,14 +53,18 @@ Braccis/
 │   ├── hoja.js         Lee el Google Sheets y el video (no hace falta tocarlo)
 │   ├── carrito.js      Carrito y pedido por WhatsApp (no hace falta tocarlo)
 │   ├── contacto.js     Formulario (no hace falta tocarlo)
+│   ├── arrepentimiento.js  Botón de arrepentimiento (no hace falta tocarlo)
+│   ├── proteccion.js   Que nadie meta el sitio adentro de otro
 │   └── main.js         Menú, animaciones (no hace falta tocarlo)
 ├── img/
 │   ├── prendas/        Fotos de las prendas (salieron de los PDF)
 │   └── colores/        Muestras de color recortadas de los PDF
 ├── video/              Video de portada (ver LEEME.txt)
 ├── docs/               Catálogo PDF para descargar
-├── catalogos/          Los PDF originales (ver nota al publicar)
+├── catalogos/          Los PDF originales (no se suben)
+├── descargas/          El .zip para subir a Cloudflare
 └── herramientas/
+    ├── armar_entrega.py      Arma ese .zip
     ├── generar_catalogo.py   Lee los PDF y regenera el catálogo
     ├── armar_plantilla.js    Arma la plantilla del Google Sheets
     └── armar_pdf.py          Arma el catálogo PDF liviano
@@ -170,10 +177,11 @@ desde un Google Sheets. **No hace falta tocar código.**
 El sitio convierte solo el link de Drive en la imagen, y la achica a
 1200 px, así que no importa si la foto original pesa mucho.
 
-También sirve un link directo de cualquier servicio de imágenes (tiene
-que empezar con `https://`). Si el link está mal y la foto no carga, en
-la web aparece un recuadro con la inicial de la prenda en vez de una
-imagen rota: es la señal de que hay que revisar ese link.
+Por seguridad **solo se aceptan fotos de Google Drive** (o archivos de
+`img/prendas/`). Un link de cualquier otra página se ignora y queda la foto
+que ya estaba. Si la foto de Drive no está compartida, en la web aparece un
+recuadro con la inicial de la prenda en vez de una imagen rota: es la señal
+de que hay que revisar el permiso.
 - **Los cambios tardan unos 5 minutos** en verse en la web: es la demora
   de Google al volver a publicar. Si no aparecen, esperá y recargá.
 - ⚠️ **Todo lo que está en ese Sheets es público** (cualquiera con el link
@@ -241,8 +249,8 @@ Defensa del Consumidor:
   por mail, hay que actualizar ese texto.
 - **Defensa del consumidor: reclamos**: link oficial, en `EMPRESA.reclamos`.
 
-Faltan datos que tiene que pasar Braccis. Se cargan en `js/config.js` y
-aparecen solos en el pie; mientras estén vacíos no se ven:
+Los datos de la empresa se cargan en `js/config.js` y aparecen solos en el
+pie; mientras estén vacíos no se ven:
 
 | Dato | Campo en `config.js` |
 |---|---|
@@ -250,9 +258,6 @@ aparecen solos en el pie; mientras estén vacíos no se ven:
 | CUIT | `cuit` |
 | Link del QR de Data fiscal (formulario 960 de ARCA) | `dataFiscal` |
 | Dirección completa, con número | `direccion` |
-
-Tampoco están publicadas las **condiciones de venta** (envíos, cambios,
-formas de pago): las tiene que definir Braccis.
 
 ---
 
@@ -335,8 +340,11 @@ Si preferís recibir los mensajes por mail:
 2. Creá un formulario nuevo con el mail donde querés recibirlos.
 3. Copiá la URL que te da (algo como `https://formspree.io/f/xxxxxxx`).
 4. Pegala en `js/config.js`, en `formEndpoint`.
-
-Con eso el formulario pasa a enviar por mail automáticamente.
+5. Habilitá esa dirección en las reglas de seguridad: en `connect-src`,
+   agregá `https://formspree.io` en las cinco páginas y en `_headers`. Sin
+   esto el navegador bloquea el envío. Hoy está afuera a propósito, porque
+   no se usa.
+6. Actualizá `privacidad.html`: los datos pasan a llegar también por mail.
 
 ---
 
@@ -357,53 +365,43 @@ Y abrir `http://localhost:5173` en el navegador.
 
 ## 5. Publicarlo
 
-Hay dos caminos y los dos son gratis. **Los dos funcionan**: la diferencia
-está en la seguridad y en cómo se actualiza.
+### La dirección definitiva: Cloudflare Pages
 
-### Opción A — Netlify Drop (la más segura)
+Es la opción elegida para `braccis.com.ar`: gratis, y lee el archivo
+`_headers`, que activa todas las protecciones.
 
-1. Entrá a [app.netlify.com/drop](https://app.netlify.com/drop).
-2. Arrastrá la carpeta `Braccis` entera a la ventana.
-3. Listo, queda online con una URL tipo `braccis.netlify.app`.
+1. Armar el archivo:
 
-Para actualizar, volvés a arrastrar la carpeta.
+   ```bash
+   python herramientas/armar_entrega.py
+   ```
 
-**Es la opción recomendada** porque Netlify lee el archivo `_headers`,
-que activa todas las protecciones (ver la sección de Seguridad).
+   Deja `descargas/Braccis-pagina-para-subir.zip` con solo lo que forma el
+   sitio, la dirección definitiva puesta y sin el "no indexar". Si el
+   dominio es otro, se le pasa: `armar_entrega.py https://otro.com.ar`.
+   Antes de guardar controla que no falte nada y que las reglas de
+   seguridad coincidan en todos lados.
+2. En Cloudflare: **Workers & Pages → Create application → Drag and drop
+   your files** y arrastrar ese .zip, sin descomprimirlo.
+3. Para actualizar: armar el .zip de nuevo y, en el proyecto, **Create a
+   new deployment**.
 
-### Opción B — GitHub Pages
+El dominio se registra en [NIC Argentina](https://nic.ar) y se delega a los
+servidores que indica Cloudflare.
 
-El proyecto ya está preparado como repositorio de git, listo para subir.
-Desde **GitHub Desktop**:
+### La muestra: GitHub Pages
 
-1. `Archivo` → `Add Local Repository` → elegí `Documents\Braccis`
-2. `Publish repository`
-3. En github.com, entrá al repositorio → `Settings` → `Pages`
-4. En *Source* elegí `Deploy from a branch`, rama `main`, carpeta `/ (root)` → `Save`
-5. En un minuto queda en `https://TU-USUARIO.github.io/braccis/`
+Es la dirección que está en línea hoy. Se actualiza sola con cada `Commit`
+y `Push` desde GitHub Desktop.
 
-Para actualizar: guardás los cambios, `Commit` y `Push` desde GitHub Desktop.
-
-**Dos cosas a tener en cuenta:**
-
-- **El repositorio tiene que ser público.** GitHub Pages gratis no funciona
-  con repositorios privados. El código y las fotos quedan a la vista de
-  cualquiera (las fotos se publican igual en el sitio, así que no cambia
-  mucho, pero conviene saberlo).
-- **GitHub Pages ignora `_headers`.** Por eso las reglas de seguridad
-  también están escritas dentro de cada HTML. Se pierden dos: la que
-  impide meter el sitio dentro de un iframe y la que fuerza HTTPS, porque
-  esas solo funcionan como cabecera del servidor.
-
-### Dominio propio
-
-Con cualquiera de las dos opciones se puede usar `braccis.com.ar`.
-Se compra en [NIC Argentina](https://nic.ar) y se configura desde el panel
-de Netlify o desde `Settings → Pages → Custom domain` en GitHub.
-
-> **Si publicás arrastrando la carpeta, vaciá antes `catalogos/`.** Los
-> cuatro PDF pesan 140 MB y el sitio entero pesa 6. Con git no hace falta:
-> el `.gitignore` ya los deja afuera.
+- **El repositorio tiene que ser público**: GitHub Pages gratis no funciona
+  con repositorios privados. Cuando `braccis.com.ar` esté andando, conviene
+  pasarlo a privado (la muestra se apaga, el código no se pierde).
+- **GitHub Pages ignora `_headers`.** Por eso las reglas de carga también
+  están escritas dentro de cada página, y `js/proteccion.js` cubre lo de
+  los marcos. La conexión segura (HTTPS) la obliga GitHub por su cuenta.
+- `_config.yml` dice qué archivos no se publican (este README, las
+  herramientas).
 
 ---
 
@@ -445,9 +443,12 @@ confirma que fabrica en el país, se pueden poner de vuelta.
 
 ## Seguridad
 
-El sitio es estático: no tiene base de datos, ni panel de administración,
-ni usuarios, ni contraseñas, ni pagos. Eso elimina de entrada la mayoría
-de los ataques típicos: no hay nada que robar ni dónde entrar.
+Última revisión completa: 29/12/2026.
+
+El sitio es estático: no tiene servidor propio, ni base de datos, ni
+usuarios, ni contraseñas, ni pagos. **No hay un "backend" que atacar.** Ese
+papel lo cumplen la planilla de Google (precios, stock y fotos) y las
+cuentas desde donde se maneja todo.
 
 **Lo único que se guarda es el carrito**, en el navegador de cada persona
 (`localStorage`): qué prendas, qué talle, qué color y cuántas. Nunca sale
@@ -455,79 +456,54 @@ de su compu o celular. **El teléfono que escribe para finalizar el pedido
 no se guarda**: se usa para armar el mensaje de WhatsApp y nada más.
 No hay cookies ni analítica.
 
-Lo que sí se cubrió:
+### Qué está cubierto
 
 | Riesgo | Cómo está resuelto |
 |---|---|
-| Inyección de código por los datos | Todo lo que sale de `productos.js` y del Google Sheets se escapa antes de mostrarse (`esc()` en `catalogo.js`) |
-| Alguien edita el Google Sheets con mala intención | Las fotos aceptan un nombre de archivo simple o un link `https://` (se rechazan `javascript:`, `data:`, `http:` y carpetas); los precios solo aceptan números; los textos se muestran como texto, nunca como código |
-| Scripts de terceros | Ninguno. Solo la tipografía de Google |
-| Enlaces a otros sitios | Todos con `rel="noopener"` |
+| Código escondido en los datos | Todo lo que sale de `productos.js` y de la planilla se escapa antes de mostrarse (`esc()` en `catalogo.js`) |
+| Cualquier otra forma de meter código | Reglas de carga (CSP) en cada página y en `_headers`: se prohíbe todo y se habilita solo lo que el sitio usa. Sin programas de terceros, sin código ni estilos sueltos |
+| Alguien se mete en la planilla | Las fotos, el video y el PDF solo se aceptan del propio sitio o de Google Drive, los precios solo aceptan números y hay topes de tamaño: no puede ejecutar nada ni mandar a las clientas a otra página. **Sí podría cambiar textos, precios, fotos y el PDF** (por otros de Google Drive): por eso importa quién la puede editar |
+| Google no responde o la planilla se rompe | Si lo que llega no es una planilla, se ignora y quedan los datos de `productos.js` |
+| Tocar sin querer los códigos de la planilla | La columna `id`, los títulos y los nombres de los ajustes avisan antes de dejarse cambiar |
+| Otra página muestra el sitio adentro suyo para hacerse pasar por Braccis | `js/proteccion.js` lo esconde. En Cloudflare, además, `frame-ancestors` |
+| Datos personales escritos en la dirección | `form-action 'none'`: los formularios no se envían a ningún lado, arman un mensaje de WhatsApp |
+| Carrito manipulado | Se valida al leerlo: solo textos y cantidades enteras |
+| Enlaces a otros sitios | `rel="noopener"`, y no se les avisa desde qué página llega cada persona |
 | Robots de spam en los formularios | Campo trampa invisible en `contacto.html` y `arrepentimiento.html` |
 | Link de Data fiscal mal pegado | Solo se acepta un link de `afip.gob.ar` o `arca.gob.ar` |
-| Cabeceras del servidor | Archivo `_headers` (lo lee Netlify al publicar) |
-| Contraseñas o claves en el código | No hay ninguna |
-| Los PDF del catálogo | Fuera de la carpeta que se publica |
+| Contraseñas o claves en el código | Ninguna, tampoco en el historial |
+| Archivos internos en la web publicada | `_config.yml` los deja afuera de GitHub Pages, y al .zip de Cloudflare entra solo el sitio |
 
-**El archivo `_headers` tiene que subirse junto al resto.** Si se publica
-en un servicio que no lo lee (GitHub Pages, por ejemplo), esas protecciones
-no se aplican.
+Las reglas de carga están repetidas en las cinco páginas y en `_headers`.
+Si se cambia una, hay que cambiarla en los seis lugares:
+`armar_entrega.py` avisa y no arma el archivo si no coinciden.
 
-**El mayor riesgo real está en las cuentas, no en el código:**
+### Lo que la página no puede evitar
 
-- Verificación en dos pasos en la cuenta de Google (dueña de la planilla)
-  y en la de GitHub (dueña del sitio). Quien entre ahí cambia todo.
-- La planilla publicada la puede leer cualquiera que tenga el link:
-  **nunca poner costos, proveedores ni notas internas**.
+- **El pedido llega como un mensaje de WhatsApp, y la clienta lo puede
+  editar antes de mandarlo.** Antes de cobrar, siempre comparar los precios
+  y el total con la lista.
+- **La planilla publicada la puede leer cualquiera** que tenga el link,
+  incluidas las pestañas nuevas que se agreguen. Nunca poner costos,
+  proveedores, datos de clientas ni notas internas.
+- **El mayor riesgo está en las cuentas, no en el código.** Quien entre a
+  una de estas cambia todo, así que todas necesitan verificación en dos
+  pasos: Google (la planilla y Drive), GitHub, Cloudflare, el WhatsApp que
+  recibe los pedidos e Instagram.
 - Editar la planilla: solo personas puntuales, nunca "cualquiera con el
   link puede editar".
-- La carpeta de fotos de Drive: solo fotos del catálogo.
-- El dominio, cuando lo compren: renovación automática y verificación en
-  dos pasos en esa cuenta.
 
-Dos cosas que quedan a criterio de ustedes:
+### Cuando el dominio propio esté andando
 
-- **La tipografía se carga desde Google.** Funciona bien, pero le avisa a
-  Google la IP de cada visitante. Se puede evitar descargando las fuentes
-  y sirviéndolas desde el propio sitio.
-- **HSTS** (la última línea de `_headers`) conviene activarlo recién cuando
-  el dominio definitivo funcione bien por HTTPS.
+- Renovación automática del dominio: si vence, lo puede registrar otro.
+- Si no se van a mandar mails desde `@braccis.com.ar`, declararlo en el DNS
+  para que nadie pueda hacerse pasar: `TXT` en la raíz `v=spf1 -all`, `TXT`
+  en `_dmarc` `v=DMARC1; p=reject` y un `MX` nulo (`0 .`).
+- Después de unas semanas sin problemas, subir `Strict-Transport-Security`
+  a un año en `_headers`.
+- Pasar este repositorio a privado.
 
----
+### Queda a criterio de ustedes
 
-## Antes de publicar
-
-Reviso hecha el 26/08/2026. El sitio pasó estos controles:
-
-| Control | Resultado |
-|---|---|
-| Enlaces y archivos referenciados | 198 imágenes, ninguna rota, ningún huérfano |
-| Las 53 fichas abren | Sin fallos |
-| Filtros | 19+3+2+19+10 = 53, sin prendas perdidas ni repetidas |
-| Buscador | Por nombre, por código, sin distinguir mayúsculas |
-| Formulario | Valida y arma el mensaje de WhatsApp |
-| Menú móvil | Abre, cierra y no desborda |
-| Contraste (WCAG AA) | Todos los textos por encima de 4.5:1 |
-| Teclado | Se navega, se abre con Enter, cierra con Escape, el foco vuelve |
-| Errores de consola | Ninguno en las tres páginas |
-| Peso | 6 MB, imagen más pesada 123 KB |
-
-**Sin esto no se puede publicar:**
-
-- [ ] **Mail real de la empresa** en `js/config.js` (hoy hay uno inventado)
-- [ ] **Dirección y horarios** en `js/config.js`, o borrar esos bloques
-      de `contacto.html` si no atienden al público
-
-**Para que quede completo:**
-
-- [ ] Precios, si se van a mostrar (`precio` de cada prenda)
-- [ ] Composición de la tela por prenda (campo `tela`, vacío por ahora)
-- [ ] Foto del taller para la sección "Nosotros" (hoy usa una foto de producto)
-- [ ] Si quieren contar la historia de la empresa, va en la sección "Nosotros"
-
-**Datos raros de los catálogos, para avisarle a quien los arma:**
-
-- [ ] *Celina* (pág. 6 de HILO) y *Julieta* (pág. 7) tienen el mismo código `27V00408`
-- [ ] El sweater de la pág. 3 de HILO no tiene nombre propio
-- [ ] El *Jeans Sunny* figura con talles 24-28-30-32-34, sin el 26
-- [ ] Los jeans no tienen colores listados (las otras cápsulas sí)
+- **La tipografía se carga desde Google.** Funciona bien, pero Google ve la
+  IP de cada visitante. Se puede evitar guardando las fuentes en el sitio.

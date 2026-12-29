@@ -260,11 +260,11 @@ function abrirModal(id, opciones) {
   }
 
   const precio = p.precio
-    ? '<p style="font-size:1.25rem;margin-top:10px">' + esc(formatearPrecio(p.precio)) + '</p>'
-    : (EMPRESA.sheetProductos ? '<p class="producto__precio--consultar" style="margin-top:10px">Consultar precio</p>' : "");
+    ? '<p class="modal__precio">' + esc(formatearPrecio(p.precio)) + '</p>'
+    : (EMPRESA.sheetProductos ? '<p class="producto__precio--consultar modal__sin-precio">Consultar precio</p>' : "");
 
   const descripcion = p.descripcion
-    ? '<p class="bajada" style="margin-top:14px">' + esc(p.descripcion) + '</p>'
+    ? '<p class="bajada modal__descripcion">' + esc(p.descripcion) + '</p>'
     : "";
 
   const cod = p.codigo ? " (cód. " + p.codigo + ")" : "";
@@ -293,7 +293,7 @@ function abrirModal(id, opciones) {
       descripcion +
       '<div class="ficha">' + filas.join("") + '</div>' +
       compra +
-      '<a class="btn btn--wsp" style="margin-top:14px" href="' + esc(linkWhatsapp(consulta)) + '" target="_blank" rel="noopener">' +
+      '<a class="btn btn--wsp modal__consulta" href="' + esc(linkWhatsapp(consulta)) + '" target="_blank" rel="noopener">' +
         (p.agotado ? 'Consultar cuándo vuelve' : 'Consultar por WhatsApp') + '</a>' +
     '</div>';
 
@@ -457,7 +457,8 @@ function nombreVariante(v) {
 function fotoDeColor(p, color) {
   const fotos = p.fotosColor || {};
   if (color === null) return Object.keys(fotos).map(function (c) { return fotos[c]; });
-  return fotos[String(color || "").toLowerCase()] || "";
+  const src = fotos[String(color || "").toLowerCase()];
+  return typeof src === "string" ? src : "";
 }
 
 /* Pone esa foto como grande y marca su miniatura */

@@ -1,0 +1,9 @@
+# Lo lee GitHub Pages al publicar. Esta lista es lo que NO se publica como
+# parte del sitio: notas y herramientas de trabajo.
+#
+# OJO: igual se pueden ver en github.com mientras el repositorio sea publico.
+exclude:
+  - README.md
+  - herramientas
+  - catalogos
+  - video/LEEME.txt
