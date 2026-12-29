@@ -483,9 +483,10 @@ Si se cambia una, hay que cambiarla en los seis lugares:
 - **El pedido llega como un mensaje de WhatsApp, y la clienta lo puede
   editar antes de mandarlo.** Antes de cobrar, siempre comparar los precios
   y el total con la lista.
-- **La planilla publicada la puede leer cualquiera** que tenga el link,
-  incluidas las pestañas nuevas que se agreguen. Nunca poner costos,
-  proveedores, datos de clientas ni notas internas.
+- **Las pestañas `productos` y `Ajustes` las puede leer cualquiera** que
+  tenga el link: nunca poner ahí costos, proveedores, datos de clientas ni
+  notas internas. Una pestaña nueva no queda pública sola (comprobado),
+  pero para algo privado conviene otra planilla.
 - **El mayor riesgo está en las cuentas, no en el código.** Quien entre a
   una de estas cambia todo, así que todas necesitan verificación en dos
   pasos: Google (la planilla y Drive), GitHub, Cloudflare, el WhatsApp que
